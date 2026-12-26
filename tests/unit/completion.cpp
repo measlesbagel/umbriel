@@ -361,11 +361,42 @@ UMBRIEL_TEST(screenshotCompletionSeparatesOutputAndCommand) {
   CompletionValues values;
   values.outputs = listed({"DP-1"});
   CHECK_EQ(complete({"msg", "screenshot-output", ""}, values), std::vector<std::string>{"DP-1"});
-  CHECK_EQ(complete({"msg", "screenshot-all", "--"}, values), std::vector<std::string>{"--pipe"});
+  CHECK_EQ(
+      complete({"msg", "screenshot-all", "--pip"}, values),
+      (std::vector<std::string>{"--pipe", "--pipe-to-command", "--pipe-command"})
+  );
   CHECK(complete({"msg", "screenshot-output", "DP-1", "--pipe", "cat", "--"}, values).empty());
+  CHECK(
+      complete({"msg", "screenshot-output", "DP-1", "--pi"}, values)
+      == (std::vector<std::string>{"--pipe", "--pipe-to-command", "--pipe-command"})
+  );
+  CHECK_EQ(complete({"msg", "screenshot-output", "--pic"}, values), std::vector<std::string>{"--pick"});
+  CHECK(complete({"msg", "screenshot-output", "--pick", ""}, values).empty());
+  CHECK_EQ(
+      complete({"msg", "screenshot-region", "--no-annotate", "--format", "w"}, values), std::vector<std::string>{"webp"}
+  );
+  // The parser refuses a repeated option, so nothing follows one.
+  CHECK(complete({"msg", "screenshot-output", "--pick", "--pick", "--"}, values).empty());
+  CHECK(complete({"msg", "screenshot-all", "--annotate", "--no-annotate", "--"}, values).empty());
+  CHECK(complete({"msg", "screenshot-all", "--format", "png", "--format", ""}, values).empty());
+  CompletionOutcome repeated = CompletionOutcome::DelegateCommand;
+  complete({"msg", "screenshot-output", "--pipe", "cat", "--pipe", ""}, {}, &repeated);
+  CHECK(repeated == CompletionOutcome::Candidates);
+  // It refuses an empty word or value too.
+  CompletionOutcome empty = CompletionOutcome::DelegateCommand;
+  complete({"msg", "screenshot-output", "--pipe", "", "--pipe", ""}, {}, &empty);
+  CHECK(empty == CompletionOutcome::Candidates);
+  complete({"msg", "screenshot-all", "--directory", "", "--pipe-command", ""}, {}, &empty);
+  CHECK(empty == CompletionOutcome::Candidates);
+  CHECK(complete({"msg", "screenshot-output", "", ""}, values).empty());
+  // A switch is given once, in either form, and a region option belongs to regions.
+  CHECK(complete({"msg", "screenshot-region", "--no-annotate", "--anno"}, values).empty());
+  CHECK(complete({"msg", "screenshot-window", "--confirm"}, values).empty());
   CompletionOutcome outcome = CompletionOutcome::Candidates;
   complete({"msg", "screenshot-window", "--pipe", ""}, {}, &outcome);
   CHECK(outcome == CompletionOutcome::DelegateCommand);
+  complete({"msg", "screenshot-window", "--directory", ""}, {}, &outcome);
+  CHECK(outcome == CompletionOutcome::Delegate);
 }
 
 UMBRIEL_TEST(spawnDelegatesToTheShell) {
